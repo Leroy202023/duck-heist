@@ -1,0 +1,26 @@
+{
+    "height": 10,
+    "width": 10,
+    "tilewidth": 32,
+    "tileheight": 32,
+    "orientation": "orthogonal",
+    "tilesets": [{
+        "firstgid": 1,
+        "name": "tileset",
+        "tilewidth": 32,
+        "tileheight": 32,
+        "image": "tileset.png",
+        "imagewidth": 320,
+        "imageheight": 320,
+        "tilecount": 100,
+        "spacing": 0,
+        "margin": 0
+    }],
+    "layers": [{
+        "name": "Floor",
+        "width": 10,
+        "height": 10,
+        "data": [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        "visible": true
+    }]
+}

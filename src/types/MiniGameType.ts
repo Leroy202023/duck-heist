@@ -1,0 +1,5 @@
+export enum MiniGameType {
+    LOCK_PICKING = 'LOCK_PICKING',
+    COMPUTER_HACK = 'COMPUTER_HACK',
+    QUICK_TIME = 'QUICK_TIME'
+}

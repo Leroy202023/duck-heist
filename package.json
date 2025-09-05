@@ -1,0 +1,40 @@
+{
+  "name": "duck-heist",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "cross-env NODE_ENV=production webpack --config webpack.config.js",
+    "build:all": "concurrently \"cd backend && npm run build\" \"npm run build\"",
+    "start": "webpack serve --open",
+    "start:prod": "cd backend && npm run start:prod",
+    "dev": "webpack serve --mode development",
+    "dev:full": "concurrently \"cd backend && npm run dev\" \"webpack serve --mode development\"",
+    "test": "concurrently \"cd backend && npm test\" \"echo Frontend tests not implemented yet\"",
+    "test:watch": "concurrently \"cd backend && npm run test:watch\" \"echo Frontend tests not implemented yet\"",
+    "lint": "concurrently \"cd backend && npm run lint\" \"eslint 'src/**/*.{js,ts}'\"",
+    "format": "concurrently \"cd backend && npm run format\" \"prettier --write 'src/**/*.{js,ts}'\"",
+    "install-all": "npm install && cd backend && npm install"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@types/socket.io-client": "^1.4.36",
+    "phaser": "^3.90.0",
+    "socket.io-client": "^4.8.1",
+    "ts-loader": "^9.5.4",
+    "typescript": "^5.9.2",
+    "webpack": "^5.101.3",
+    "webpack-cli": "^6.0.1",
+    "webpack-dev-server": "^5.2.2"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "copy-webpack-plugin": "^13.0.1",
+    "cross-env": "^10.0.0",
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5"
+  }
+}

@@ -1,0 +1,247 @@
+import { Scene } from 'phaser';
+import { GameScene as IGameScene } from '../types/GameScene';
+import { Player } from '../entities/Player';
+import { NPCManager } from '../managers/NPCManager';
+import { PowerUpManager } from '../managers/PowerUpManager';
+import { MiniGameType } from '../types/MiniGameType';
+import { MiniGameResult } from '../types/MiniGameResult';
+
+export class GameScene extends Scene implements IGameScene {
+    // Required by IGameScene
+    public player!: Player;
+    public npcManager!: NPCManager;
+    public powerUpManager!: PowerUpManager;
+
+    // Input management
+    private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+    private keys: { [key: string]: Phaser.Input.Keyboard.Key } = {};
+    
+    // Game world
+    private map!: Phaser.Tilemaps.Tilemap;
+    private tileset!: Phaser.Tilemaps.Tileset;
+    private floorLayer!: Phaser.Tilemaps.TilemapLayer;
+    private wallsLayer!: Phaser.Tilemaps.TilemapLayer;
+    private objectsLayer!: Phaser.Tilemaps.TilemapLayer;
+
+    // Debug
+    private debugGraphics?: Phaser.GameObjects.Graphics;
+
+    // Mini-game state
+    private isInMiniGame: boolean = false;
+
+    constructor() {
+        super({ key: 'GameScene' });
+    }
+
+    init() {
+        // Reset game state
+        this.isInMiniGame = false;
+    }
+
+    preload() {
+        // Load map assets
+        this.load.setBaseURL(window.location.href);
+        this.load.image('tiles', 'assets/maps/tileset.png');
+        this.load.tilemapTiledJSON('map', 'assets/maps/map.json');
+    }
+
+    private initializeInput() {
+        // Create cursor keys for movement
+        this.cursors = this.input.keyboard!.createCursorKeys();
+
+        // Add other important keys
+        this.keys['SPACE'] = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+        this.keys['E'] = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+        this.keys['ESC'] = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+
+        // Add debug keys if debug mode is enabled
+        if (this.game.config.physics.arcade?.debug) {
+            this.debugGraphics = this.add.graphics();
+            this.keys['L'] = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.L);
+            this.keys['K'] = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.K);
+        }
+    }
+
+    private setupMap(): void {
+        // Create map from loaded assets
+        if (this.cache.tilemap.exists('map')) {
+            this.map = this.make.tilemap({ key: 'map' });
+            this.tileset = this.map.addTilesetImage('tileset', 'tiles')!;
+
+            if (this.tileset) {
+                // Create the layers
+                this.floorLayer = this.map.createLayer('Floor', this.tileset, 0, 0)!;
+                this.wallsLayer = this.map.createLayer('Walls', this.tileset, 0, 0)!;
+                this.objectsLayer = this.map.createLayer('Objects', this.tileset, 0, 0)!;
+
+                // Set up collisions
+                this.wallsLayer.setCollisionByProperty({ collides: true });
+                
+                // Set up camera bounds
+                this.cameras.main.setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels);
+                this.cameras.main.setZoom(2); // Zoom in for better visibility
+            }
+        }
+    }
+
+    create(): void {
+        try {
+            // Set up input handling
+            this.initializeInput();
+
+            // Create game world
+            this.setupMap();
+            
+            // Get spawn point or center position
+            let spawnX = this.cameras.main.centerX;
+            let spawnY = this.cameras.main.centerY;
+            
+            if (this.map) {
+                const spawn = this.map.findObject('Objects', obj => obj.name === 'spawn');
+                if (spawn) {
+                    spawnX = spawn.x ?? spawnX;
+                    spawnY = spawn.y ?? spawnY;
+                }
+            }
+
+            // Create player first
+            this.player = new Player(this as unknown as IGameScene, spawnX, spawnY);
+
+            // Create managers
+            this.npcManager = new NPCManager(this);
+            this.powerUpManager = new PowerUpManager(this as unknown as IGameScene);
+
+            // Set up collisions with world boundaries
+            this.physics.world.setBounds(0, 0, 
+                this.map ? this.map.widthInPixels : 1600,
+                this.map ? this.map.heightInPixels : 1200
+            );
+
+            // Setup collisions
+            if (this.wallsLayer) {
+                this.physics.add.collider(this.player, this.wallsLayer);
+            }
+
+            // Set up camera to follow player
+            this.cameras.main.startFollow(this.player);
+
+        } catch (error) {
+            console.error('Error in create():', error);
+        }
+    }
+
+    update(time: number, delta: number): void {
+        if (!this.player) {
+            return;
+        }
+
+        try {
+            if (!this.isInMiniGame) {
+                // Handle movement
+                const dx = (this.cursors.left.isDown ? -1 : 0) + (this.cursors.right.isDown ? 1 : 0);
+                const dy = (this.cursors.up.isDown ? -1 : 0) + (this.cursors.down.isDown ? 1 : 0);
+                
+                const speed = 200; // Base movement speed
+                const normalizedSpeed = speed / Math.sqrt((dx * dx) + (dy * dy) || 1);
+
+                this.player.setVelocity(dx * normalizedSpeed, dy * normalizedSpeed);
+
+                // Handle animations
+                if (dx !== 0 || dy !== 0) {
+                    const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                    if (angle < -135 || angle >= 135) {
+                        this.player.play('walk-left', true);
+                        this.player.setFlipX(true);
+                    } else if (angle >= -135 && angle < -45) {
+                        this.player.play('walk-up', true);
+                    } else if (angle >= -45 && angle < 45) {
+                        this.player.play('walk-right', true);
+                        this.player.setFlipX(false);
+                    } else {
+                        this.player.play('walk-down', true);
+                    }
+                } else {
+                    // Set idle animation based on current facing direction
+                    if (this.player.anims.getName()?.startsWith('walk-')) {
+                        const direction = this.player.anims.getName()?.split('-')[1];
+                        this.player.play(`idle-${direction}`, true);
+                    }
+                }
+
+                // Handle dash ability
+                if (this.keys['SPACE']?.isDown && this.player.isDashAvailable) {
+                    this.player.dash();
+                }
+            }
+
+            // Update game systems
+            this.npcManager?.update(time, delta);
+            this.powerUpManager?.update(time, delta);
+
+            // Draw debug info if enabled
+            if (this.debugGraphics) {
+                this.updateDebug();
+            }
+        } catch (error) {
+            console.error('Error in update():', error);
+        }
+    }
+
+    public onMiniGameComplete(result: MiniGameResult): void {
+        if (result.success) {
+            // Play success effects
+            // Update score
+            // etc.
+        }
+        this.isInMiniGame = false;
+    }
+
+    private updateDebug() {
+        if (!this.debugGraphics || !this.player) return;
+
+        this.debugGraphics.clear();
+        
+        const body = this.player.body as Phaser.Physics.Arcade.Body;
+        const center = body.center;
+        
+        // Draw player velocity
+        this.debugGraphics.lineStyle(2, 0xff0000);
+        this.debugGraphics.lineBetween(
+            center.x,
+            center.y,
+            center.x + (body.velocity.x / 10),
+            center.y + (body.velocity.y / 10)
+        );
+
+        // Draw player bounds
+        this.debugGraphics.lineStyle(1, 0x00ff00);
+        this.debugGraphics.strokeRect(
+            body.x,
+            body.y,
+            body.width,
+            body.height
+        );
+    }
+
+    shutdown() {
+        // Clean up any subscriptions or event listeners
+        this.events.off('*');
+        
+        // Clear any active timers or tweens
+        this.time.removeAllEvents();
+        this.tweens.killAll();
+
+        // Destroy objects
+        if (this.player) {
+            this.player.destroy();
+        }
+
+        if (this.debugGraphics) {
+            this.debugGraphics.destroy();
+        }
+
+        // Clean up managers
+        this.npcManager?.clear();
+        this.powerUpManager?.clear();
+    }
+}

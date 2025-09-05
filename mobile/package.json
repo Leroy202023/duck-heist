@@ -1,0 +1,31 @@
+{
+  "name": "duck-heist-mobile",
+  "version": "1.0.0",
+  "description": "Duck Heist Mobile Game",
+  "main": "index.js",
+  "scripts": {
+    "android": "cordova run android",
+    "ios": "cordova run ios",
+    "prepare": "cordova prepare",
+    "build:android": "cordova build android",
+    "build:ios": "cordova build ios"
+  },
+  "dependencies": {
+    "cordova-android": "^10.1.2",
+    "cordova-plugin-screen-orientation": "^3.0.2",
+    "phaser": "^3.55.2",
+    "socket.io-client": "^4.7.2"
+  },
+  "devDependencies": {
+    "cordova": "^11.0.0"
+  },
+  "cordova": {
+    "platforms": [
+      "android"
+    ],
+    "plugins": {
+      "cordova-plugin-screen-orientation": {},
+      "cordova-plugin-whitelist": {}
+    }
+  }
+}
