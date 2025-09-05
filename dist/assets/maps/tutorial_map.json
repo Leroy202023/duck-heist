@@ -1,0 +1,1 @@
+{ "width": 30, "height": 20, "layers": [{"name": "Ground", "data": []}, {"name": "Obstacles", "data": []}], "tilesets": [{"name": "base", "firstgid": 1}] }
